@@ -1,0 +1,14 @@
+# A formatter that writes LF turns every CRLF file into a whole-file diff.
+# Normalizing in the index leaves checkout line endings to the platform and
+# keeps the diff about the code.
+* text=auto eol=lf
+
+# Shell scripts run on the Linux CI runners. A CRLF checked in from a Windows
+# clone makes them fail there with `$'\r': command not found`.
+*.sh text eol=lf
+
+# Binary: never normalized, never diffed as text.
+*.png binary
+*.webp binary
+*.gif binary
+*.ico binary

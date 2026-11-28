@@ -1,0 +1,65 @@
+{
+  "name": "agentsweep",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": {
+    "name": "Khasky",
+    "url": "https://github.com/khasky"
+  },
+  "description": "A terminal tool that finds and deletes what AI coding agents leave behind on disk.",
+  "keywords": [
+    "cleanup",
+    "disk-space",
+    "ai-agents",
+    "claude-code",
+    "codex",
+    "tui",
+    "cli"
+  ],
+  "homepage": "https://github.com/khasky/agentsweep",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/khasky/agentsweep.git"
+  },
+  "bugs": {
+    "url": "https://github.com/khasky/agentsweep/issues"
+  },
+  "funding": [
+    {
+      "type": "github",
+      "url": "https://github.com/sponsors/khasky"
+    },
+    {
+      "type": "patreon",
+      "url": "https://www.patreon.com/khasky"
+    },
+    {
+      "type": "ko-fi",
+      "url": "https://ko-fi.com/khasky"
+    }
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "cargo run",
+    "build": "cargo build --release --locked",
+    "lint": "biome check",
+    "lint:fix": "biome check --write",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "release": "commit-and-tag-version",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-conventional": "^21.2.4",
+    "commit-and-tag-version": "^12.7.3",
+    "husky": "^9.1.7",
+    "vitest": "^4.1.12"
+  },
+  "packageManager": "pnpm@11.24.0"
+}

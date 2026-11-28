@@ -1,0 +1,16 @@
+# Rust build output
+/target/
+
+# Node tooling for commits and releases
+node_modules
+*.log
+
+# Release notes written by CI
+release-notes.md
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.sw?

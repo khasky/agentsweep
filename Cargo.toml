@@ -1,0 +1,18 @@
+[package]
+name = "agentsweep"
+version = "0.1.0"
+description = "A terminal tool that finds and deletes what AI coding agents leave behind on disk."
+authors = ["https://github.com/khasky"]
+license = "MIT"
+repository = "https://github.com/khasky/agentsweep"
+readme = "README.md"
+keywords = ["cleanup", "disk-space", "claude-code", "codex", "tui"]
+categories = ["command-line-utilities", "filesystem"]
+edition = "2024"
+
+[dependencies]
+ratatui = "0.30"
+rusqlite = { version = "0.43", features = ["bundled"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"

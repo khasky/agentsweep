@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Read the README first
+    url: https://github.com/khasky/agentsweep#what-it-cleans
+    about: The list of what agentsweep finds, and what it never touches.
+  - name: Report a security vulnerability
+    url: https://github.com/khasky/agentsweep/security/advisories/new
+    about: Please report security issues privately, not as public issues.
+  - name: Support the project
+    url: https://github.com/sponsors/khasky
+    about: If agentsweep is useful to you, you can support its development.

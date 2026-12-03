@@ -7,15 +7,15 @@
     "name": "Khasky",
     "url": "https://github.com/khasky"
   },
-  "description": "A terminal tool that finds and deletes what AI coding agents leave behind on disk.",
+  "description": "A desktop tool that finds and deletes what AI coding agents leave behind on disk.",
   "keywords": [
     "cleanup",
     "disk-space",
     "ai-agents",
     "claude-code",
     "codex",
-    "tui",
-    "cli"
+    "gui",
+    "desktop"
   ],
   "homepage": "https://github.com/khasky/agentsweep",
   "repository": {

@@ -4,13 +4,13 @@
 
 # agentsweep
 
-A terminal tool that finds and deletes what AI coding agents leave behind on disk.
+A desktop tool that finds and deletes what AI coding agents leave behind on disk.
 
 [![License](https://img.shields.io/github/license/khasky/agentsweep)](LICENSE) [![Version](https://img.shields.io/github/package-json/v/khasky/agentsweep?color=blue)](./package.json) [![GitHub issues](https://img.shields.io/github/issues/khasky/agentsweep)](https://github.com/khasky/agentsweep/issues) [![Downloads](https://img.shields.io/github/downloads/khasky/agentsweep/total)](https://github.com/khasky/agentsweep/releases) [![CI](https://github.com/khasky/agentsweep/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/khasky/agentsweep/actions/workflows/build.yml) ![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue.svg) [![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa.svg?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/khasky) [![Emojery](https://api.emojery.app/badge/github/khasky/agentsweep.svg)](https://emojery.app/react?t=github/khasky/agentsweep)
 
 [What it cleans](#what-it-cleans) · [Install](#installation) · [Usage](#usage) · [Safety](#safety) · [Development](#development) · [Contributing](#contributing) · [Reporting a vulnerability](#reporting-a-vulnerability) · [Support](#support) · [License](#license)
 
-<sub>Built with <b>Rust</b> · <b>Ratatui</b></sub>
+<sub>Built with <b>Rust</b> · <b>GPUI</b> (<b>GPUI Kit</b>)</sub>
 
 </div>
 
@@ -63,22 +63,13 @@ cargo install --git https://github.com/khasky/agentsweep --locked
 
 ## Usage
 
-```bash
-agentsweep
-```
+Run `agentsweep`: a window opens, the scan starts, and every group it found is listed, largest first.
 
-The scan runs on start and lists every group it found, largest first.
-
-| Key | Action |
-| --- | --- |
-| `↑` `↓` or `j` `k` | Move between groups |
-| `Space` | Tick or untick a group |
-| `a` | Tick or untick everything |
-| `Enter` | Show every path in the group |
-| `+` `-` | Keep one day more or less, and rescan |
-| `r` | Rescan |
-| `c` | Delete the ticked groups, after a `y` to confirm |
-| `q` or `Esc` | Quit |
+- **Tick a group** by clicking its row. **Safe only**, **All** and **None** tick in bulk.
+- **See the paths** in a group with the arrow at the end of its row.
+- **Keep the last N days** with `−` and `+`; each change rescans.
+- **Clean selected** deletes the ticked groups after a confirmation.
+- **Light, dark or system theme** is chosen with the three icons in the header and remembered between runs.
 
 ## Safety
 
@@ -89,7 +80,12 @@ The scan runs on start and lists every group it found, largest first.
 
 ## Development
 
-Prerequisites: Rust (stable) and, for the commit hook and release tooling, Node.js 18+ with pnpm.
+Prerequisites: Rust (stable) and, for the commit hook and release tooling, Node.js 18+ with pnpm. On Linux the build also needs the libraries GPUI links against:
+
+```bash
+sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev libx11-xcb-dev libfontconfig-dev
+```
+
 
 ```bash
 pnpm install         # installs the commit-msg hook

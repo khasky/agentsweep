@@ -111,6 +111,11 @@ const AGENT_DIRS: &[&str] = &[
     ".vibe",
     ".windsurf",
     ".zencoder",
+    ".cache/claude",
+    ".config/crush",
+    ".config/devin",
+    ".config/goose",
+    ".local/share/opentui",
 ];
 
 pub fn scan(c: &Ctx) -> Vec<Finding> {
@@ -121,12 +126,30 @@ pub fn scan(c: &Ctx) -> Vec<Finding> {
         claude_sessions,
         claude_file_history,
         claude_mem_orphan,
+        claude_temp,
+        claude_session_state,
+        claude_old_binaries,
+        claude_mcp_logs,
+        claude_settings_backups,
+        claude_security_venv,
+        claude_orphaned_plugins,
+        claude_desktop_vm,
         codex_old_releases,
         codex_tmp,
         codex_sessions,
+        codex_archived_sessions,
         codex_history,
         codex_images,
         codex_config_backups,
+        codex_sandbox_logs,
+        copilot_logs,
+        copilot_packages,
+        opencode_logs,
+        opencode_binaries,
+        checkpoint_snapshots,
+        antigravity_recordings,
+        mcp_browser_profiles,
+        mcp_remote_old,
     ];
     let mut found: Vec<Finding> = rules.iter().filter_map(|r| r(c)).collect();
     found.sort_by_key(|f| std::cmp::Reverse(f.bytes));
@@ -240,6 +263,45 @@ fn remove(
     })
 }
 
+/// Entries of each `(dir, prefix)` named with that prefix whose whole tree is old.
+fn sweep(c: &Ctx, title: &str, risk: Risk, dirs: &[(PathBuf, &str)]) -> Option<Finding> {
+    let mut paths = Vec::new();
+    let mut bytes = 0;
+    for (dir, prefix) in dirs {
+        let (p, b) = old_children(c, dir, |n| !n.starts_with(*prefix));
+        paths.extend(p);
+        bytes += b;
+    }
+    remove(
+        format!("{title} {}", older_than(c)),
+        risk,
+        paths,
+        bytes,
+        None,
+    )
+}
+
+/// Old files below `root`, then the directories they leave empty.
+fn sweep_files(c: &Ctx, title: &str, risk: Risk, root: PathBuf) -> Option<Finding> {
+    let (paths, bytes) = old_files(c, &root);
+    remove(
+        format!("{title} {}", older_than(c)),
+        risk,
+        paths,
+        bytes,
+        Some(root),
+    )
+}
+
+/// The per-user cache folder that holds `name` on this platform.
+fn cache_dir(c: &Ctx, name: &str) -> PathBuf {
+    ["AppData/Local", "Library/Caches", ".cache"]
+        .iter()
+        .map(|d| c.home.join(d).join(name))
+        .find(|p| p.is_dir())
+        .unwrap_or_else(|| c.home.join(".cache").join(name))
+}
+
 fn older_than(c: &Ctx) -> String {
     format!("older than {} day(s)", c.keep_days)
 }
@@ -248,7 +310,14 @@ fn empty_agent_dirs(c: &Ctx) -> Option<Finding> {
     let paths: Vec<PathBuf> = AGENT_DIRS
         .iter()
         .map(|d| c.home.join(d))
-        .filter(|p| p.is_dir() && stat(p).files == 0)
+        // A lone `.gitignore` is the installer's own file; a link counts as content.
+        .filter(|p| {
+            let ignores = files_under(p)
+                .iter()
+                .filter(|f| name(f) == ".gitignore")
+                .count();
+            p.is_dir() && stat(p).files == ignores
+        })
         .collect();
     remove(
         "Empty agent folders in home".into(),
@@ -350,6 +419,119 @@ fn claude_mem_orphan(c: &Ctx) -> Option<Finding> {
     )
 }
 
+/// Scratchpads, task output and edit diffs, one folder per session two levels down.
+fn claude_temp(c: &Ctx) -> Option<Finding> {
+    let dirs: Vec<(PathBuf, &str)> = children(&c.home.join("AppData/Local/Temp/claude"))
+        .into_iter()
+        .map(|d| (d, ""))
+        .collect();
+    sweep(
+        c,
+        "Claude Code temp files (scratchpads, task output)",
+        Risk::Review,
+        &dirs,
+    )
+}
+
+fn claude_session_state(c: &Ctx) -> Option<Finding> {
+    let dirs = [
+        "session-env",
+        "shell-snapshots",
+        "debug",
+        "todos",
+        "statsig",
+        "logs",
+    ]
+    .map(|d| (c.home.join(".claude").join(d), ""));
+    sweep(
+        c,
+        "Claude Code shell snapshots and debug state",
+        Risk::Safe,
+        &dirs,
+    )
+}
+
+/// A Windows self-update renames the running binary aside and leaves it there.
+fn claude_old_binaries(c: &Ctx) -> Option<Finding> {
+    sweep(
+        c,
+        "Claude Code binaries replaced by an update",
+        Risk::Safe,
+        &[(c.home.join(".local/bin"), "claude.exe.old.")],
+    )
+}
+
+fn claude_mcp_logs(c: &Ctx) -> Option<Finding> {
+    sweep_files(
+        c,
+        "Claude Code MCP server logs",
+        Risk::Safe,
+        cache_dir(c, "claude-cli-nodejs"),
+    )
+}
+
+fn claude_settings_backups(c: &Ctx) -> Option<Finding> {
+    sweep(
+        c,
+        "Claude Code settings backups (settings.json.bak*)",
+        Risk::Review,
+        &[(c.home.join(".claude"), "settings.json.bak")],
+    )
+}
+
+fn claude_security_venv(c: &Ctx) -> Option<Finding> {
+    sweep(
+        c,
+        "Claude Code security review Python environment",
+        Risk::Review,
+        &[(c.home.join(".claude/security"), "agent-sdk-venv")],
+    )
+}
+
+/// Claude Code marks a replaced plugin version with `.orphaned_at` and deletes it later.
+fn claude_orphaned_plugins(c: &Ctx) -> Option<Finding> {
+    let mut paths = Vec::new();
+    let mut bytes = 0;
+    let plugins = children(&c.home.join(".claude/plugins/cache"))
+        .into_iter()
+        .flat_map(|marketplace| children(&marketplace));
+    for version in plugins.flat_map(|plugin| children(&plugin)) {
+        if is_old(c, &stat(&version.join(".orphaned_at"))) {
+            bytes += stat(&version).bytes;
+            paths.push(version);
+        }
+    }
+    remove(
+        format!("Orphaned Claude Code plugin versions {}", older_than(c)),
+        Risk::Safe,
+        paths,
+        bytes,
+        None,
+    )
+}
+
+/// The desktop app's virtual machine; its disk also holds the Cowork home folder.
+fn claude_desktop_vm(c: &Ctx) -> Option<Finding> {
+    let mut dirs = vec![
+        (c.home.join("AppData/Roaming/Claude"), "vm_bundles"),
+        (
+            c.home.join("Library/Application Support/Claude"),
+            "vm_bundles",
+        ),
+    ];
+    for package in children(&c.home.join("AppData/Local/Packages")) {
+        if name(&package).starts_with("Claude_") {
+            dirs.push((package.join("LocalCache/Roaming/Claude"), "vm_bundles"));
+        }
+    }
+    sweep(
+        c,
+        "Claude desktop virtual machine (Cowork disk)",
+        Risk::Review,
+        &dirs,
+    )
+}
+
 fn codex_old_releases(c: &Ctx) -> Option<Finding> {
     let standalone = c.home.join(".codex/packages/standalone");
     // Without a readable `current` link we cannot tell which release is live.
@@ -372,7 +554,15 @@ fn codex_old_releases(c: &Ctx) -> Option<Finding> {
 }
 
 fn codex_tmp(c: &Ctx) -> Option<Finding> {
-    let (paths, bytes) = old_children(c, &c.home.join(".codex/.tmp"), |_| false);
+    let tmp = c.home.join(".codex/.tmp");
+    let (mut paths, mut bytes) = old_children(c, &tmp, |_| false);
+    // Copies of earlier syncs sit inside the live marketplaces folder.
+    let marketplaces = tmp.join("marketplaces");
+    if !paths.contains(&marketplaces) {
+        let (p, b) = old_children(c, &marketplaces, |n| !n.starts_with("marketplace-backup-"));
+        paths.extend(p);
+        bytes += b;
+    }
     remove(
         format!("Codex temp files {}", older_than(c)),
         Risk::Safe,
@@ -411,6 +601,121 @@ fn codex_config_backups(c: &Ctx) -> Option<Finding> {
     remove(
         "Codex config backups (*.bak*)".into(),
         Risk::Review,
+        paths,
+        bytes,
+        None,
+    )
+}
+
+fn codex_archived_sessions(c: &Ctx) -> Option<Finding> {
+    sweep_files(
+        c,
+        "Codex archived sessions",
+        Risk::Review,
+        c.home.join(".codex/archived_sessions"),
+    )
+}
+
+fn codex_sandbox_logs(c: &Ctx) -> Option<Finding> {
+    let codex = c.home.join(".codex");
+    sweep(
+        c,
+        "Codex sandbox logs",
+        Risk::Safe,
+        &[(codex.join(".sandbox"), "sandbox."), (codex, "sandbox.")],
+    )
+}
+
+fn copilot_logs(c: &Ctx) -> Option<Finding> {
+    sweep_files(
+        c,
+        "Copilot CLI logs",
+        Risk::Safe,
+        c.home.join(".copilot/logs"),
+    )
+}
+
+fn copilot_packages(c: &Ctx) -> Option<Finding> {
+    sweep(
+        c,
+        "Copilot CLI downloaded packages",
+        Risk::Review,
+        &[(cache_dir(c, "copilot").join("pkg"), "")],
+    )
+}
+
+fn opencode_logs(c: &Ctx) -> Option<Finding> {
+    sweep_files(
+        c,
+        "opencode logs",
+        Risk::Safe,
+        c.home.join(".local/share/opencode/log"),
+    )
+}
+
+fn opencode_binaries(c: &Ctx) -> Option<Finding> {
+    sweep(
+        c,
+        "opencode cached service binaries",
+        Risk::Review,
+        &[(c.home.join(".cache/opencode"), "opencode-service-")],
+    )
+}
+
+/// Shadow git repositories behind undo, one per project and worktree.
+fn checkpoint_snapshots(c: &Ctx) -> Option<Finding> {
+    let dirs: Vec<(PathBuf, &str)> = ["opencode", "kilo"]
+        .iter()
+        .flat_map(|agent| children(&c.home.join(".local/share").join(agent).join("snapshot")))
+        .map(|project| (project, ""))
+        .collect();
+    sweep(
+        c,
+        "opencode and Kilo checkpoint snapshots",
+        Risk::Review,
+        &dirs,
+    )
+}
+
+fn antigravity_recordings(c: &Ctx) -> Option<Finding> {
+    let dirs: Vec<(PathBuf, &str)> = children(&c.home.join(".gemini"))
+        .into_iter()
+        .filter(|p| name(p).starts_with("antigravity"))
+        .map(|p| (p.join("browser_recordings"), ""))
+        .collect();
+    sweep(c, "Antigravity browser recordings", Risk::Review, &dirs)
+}
+
+/// Browser profiles kept by MCP servers; they hold the sites the agent signed in to.
+fn mcp_browser_profiles(c: &Ctx) -> Option<Finding> {
+    sweep(
+        c,
+        "MCP browser profiles (Chrome DevTools, Playwright)",
+        Risk::Review,
+        &[
+            (c.home.join(".cache/chrome-devtools-mcp"), "chrome-profile"),
+            (cache_dir(c, "ms-playwright"), "mcp-"),
+        ],
+    )
+}
+
+/// mcp-remote keeps tokens in `mcp-remote-v<N>`; a folder named after a release is a leftover.
+fn mcp_remote_old(c: &Ctx) -> Option<Finding> {
+    let mut paths = Vec::new();
+    let mut bytes = 0;
+    for p in children(&c.home.join(".mcp-auth")) {
+        let s = stat(&p);
+        let release = name(&p)
+            .strip_prefix("mcp-remote-")
+            .is_some_and(|v| v.starts_with(|ch: char| ch.is_ascii_digit()));
+        if release && is_old(c, &s) {
+            bytes += s.bytes;
+            paths.push(p);
+        }
+    }
+    remove(
+        format!("mcp-remote folders of old releases {}", older_than(c)),
+        Risk::Safe,
         paths,
         bytes,
         None,
@@ -586,6 +891,23 @@ mod tests {
             .unwrap();
     }
 
+    /// Ages every directory under `root`: a folder made by the test is otherwise new.
+    fn age_dirs(root: &Path, age_days: u64) {
+        let mut open = File::options();
+        open.read(true);
+        // Windows opens a directory only with FILE_FLAG_BACKUP_SEMANTICS.
+        #[cfg(windows)]
+        std::os::windows::fs::OpenOptionsExt::custom_flags(open.write(true), 0x0200_0000);
+        let t = SystemTime::now() - Duration::from_secs(age_days * 86_400);
+        for p in children(root) {
+            if p.is_dir() {
+                age_dirs(&p, age_days);
+                let dir = open.open(&p).unwrap();
+                dir.set_times(FileTimes::new().set_modified(t)).unwrap();
+            }
+        }
+    }
+
     fn find<'a>(f: &'a [Finding], title: &str) -> Option<&'a Finding> {
         f.iter().find(|x| x.title.starts_with(title))
     }
@@ -669,6 +991,82 @@ mod tests {
             ids,
             vec!["01a00000-0000-7000-8000-000000000002".to_string()]
         );
+    }
+
+    #[test]
+    fn finds_leftovers_beside_the_live_data() {
+        let tmp = tempfile::tempdir().unwrap();
+        let h = tmp.path();
+        let old = [
+            "AppData/Local/Temp/claude/proj/session-old/scratchpad/a.txt",
+            "AppData/Local/Temp/claude/bash-edit-diff/old/objects/ab",
+            ".claude/session-env/old/env",
+            ".local/bin/claude.exe.old.1.2",
+            "AppData/Local/claude-cli-nodejs/Cache/p/mcp-logs-ide/old.jsonl",
+            ".claude/settings.json.bak.crg",
+            ".claude/security/agent-sdk-venv/pyvenv.cfg",
+            ".claude/plugins/cache/m/p/1.0.0/.orphaned_at",
+            ".claude/plugins/cache/m/p/1.0.0/plugin.json",
+            "AppData/Local/Packages/Claude_x/LocalCache/Roaming/Claude/vm_bundles/disk",
+            ".codex/.tmp/marketplaces/marketplace-backup-a/x",
+            ".codex/archived_sessions/2026/old.jsonl",
+            ".codex/sandbox.2026-01-01.log",
+            ".codex/.sandbox/sandbox.2026-01-01.log",
+            ".copilot/logs/process-1.log",
+            "AppData/Local/copilot/pkg/1.0/copilot",
+            ".local/share/opencode/log/old.log",
+            ".cache/opencode/opencode-service-1.exe",
+            ".local/share/kilo/snapshot/proj/tree/HEAD",
+            ".gemini/antigravity/browser_recordings/r1/0.jpg",
+            ".cache/chrome-devtools-mcp/chrome-profile/Cookies",
+            "AppData/Local/ms-playwright/mcp-chrome-ab/Cookies",
+            ".mcp-auth/mcp-remote-0.1.37/tokens.json",
+            ".kilocode/.gitignore",
+        ];
+        let live = [
+            "AppData/Local/Temp/claude/proj/session-new/scratchpad/a.txt",
+            ".claude/session-env/new/env",
+            ".local/bin/claude.exe",
+            ".claude/settings.json",
+            ".claude/security/log.txt",
+            ".claude/plugins/cache/m/p/1.0.1/plugin.json",
+            ".codex/.tmp/marketplaces/live/x",
+            ".codex/.sandbox/setup_marker.json",
+            ".codex/config.toml",
+            ".copilot/config.json",
+            ".cache/opencode/models.json",
+            ".gemini/antigravity/conversations/c1",
+            ".cache/chrome-devtools-mcp/latest.json",
+            "AppData/Local/ms-playwright/chromium-1/chrome",
+            ".mcp-auth/mcp-remote-v1/tokens.json",
+            ".cursor/.gitignore",
+            ".cursor/mcp.json",
+        ];
+        for p in old {
+            write(&h.join(p), 10, 10);
+        }
+        // Live data is old too, except where only its age protects it.
+        for p in live {
+            let fresh = p.contains("session-new") || p.contains("/new/");
+            write(&h.join(p), 10, if fresh { 0 } else { 10 });
+        }
+        write(&h.join(".codex/.tmp/marketplaces/live/fresh"), 10, 0);
+        age_dirs(h, 10);
+
+        let found = scan(&Ctx::new(h.to_path_buf(), 1));
+        let mut report = Report::default();
+        for f in &found {
+            clean(h, f, &mut report);
+        }
+        assert!(report.failed.is_empty(), "{:?}", report.failed);
+
+        let left: Vec<&str> = old.into_iter().filter(|p| h.join(p).exists()).collect();
+        assert!(left.is_empty(), "not cleaned: {left:?}");
+        let lost: Vec<&str> = live.into_iter().filter(|p| !h.join(p).exists()).collect();
+        assert!(lost.is_empty(), "deleted live data: {lost:?}");
+        assert!(!h.join(".kilocode").exists());
+        let review = find(&found, "Claude desktop virtual machine").unwrap();
+        assert_eq!(review.risk, Risk::Review);
     }
 
     #[test]

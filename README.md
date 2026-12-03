@@ -18,21 +18,36 @@ Agents such as Claude Code and Codex keep every session, every generated image a
 
 Groups marked **safe** hold leftovers nobody reads and start ticked:
 
-- empty agent folders in the home folder (`.roo`, `.kiro`, `.trae` and about fifty more);
+- empty agent folders in the home folder (`.roo`, `.kiro`, `.trae` and about fifty more), including those that hold only a `.gitignore`;
 - an empty bare Git repository created in the home folder by a stray `git init --bare`;
 - `.claude.json` backups and temporary copies;
 - old Codex releases in `~/.codex/packages/standalone/releases`, keeping the one `current` points to;
-- Codex temporary files in `~/.codex/.tmp`.
+- Codex temporary files in `~/.codex/.tmp`, with the marketplace backups inside it;
+- Codex sandbox logs (`sandbox.*.log`);
+- Claude Code shell snapshots, session environment and debug state in `~/.claude`;
+- Claude Code binaries a Windows update left in `~/.local/bin` (`claude.exe.old.*`);
+- Claude Code MCP server logs in the `claude-cli-nodejs` cache folder;
+- Claude Code plugin versions marked with `.orphaned_at`;
+- Copilot CLI logs in `~/.copilot/logs` and opencode logs in `~/.local/share/opencode/log`;
+- `~/.mcp-auth/mcp-remote-<release>` folders (`mcp-remote-v1`, which holds the tokens in use, stays).
 
 Groups marked **review** hold history or output someone may still want, so they start unticked:
 
 - Claude Code session transcripts in `~/.claude/projects` (the `memory` folder of each project is never touched);
 - Claude Code file-edit history in `~/.claude/file-history`;
 - `~/.claude-mem` when the claude-mem plugin is no longer installed;
-- Codex sessions in `~/.codex/sessions`;
+- Claude Code temporary files (scratchpads, task output) in the Windows temp folder;
+- Claude Code settings backups (`settings.json.bak*`);
+- the Python environment in `~/.claude/security/agent-sdk-venv`;
+- the Claude desktop app's virtual machine (`vm_bundles`), whose disk also holds the Cowork home folder;
+- Codex sessions in `~/.codex/sessions` and `~/.codex/archived_sessions`;
 - Codex generated images in `~/.codex/generated_images`;
 - Codex config backups (`config.toml.bak*`, `hooks.json.bak*`);
-- rows of the Codex thread history database (`thread_history_*.sqlite`) that belong to sessions whose files are gone. The rows are dropped and the database is compacted.
+- rows of the Codex thread history database (`thread_history_*.sqlite`) that belong to sessions whose files are gone. The rows are dropped and the database is compacted;
+- Copilot CLI downloaded packages and opencode cached service binaries;
+- opencode and Kilo checkpoint snapshots in `~/.local/share/<agent>/snapshot`;
+- Antigravity browser recordings in `~/.gemini/antigravity*/browser_recordings`;
+- browser profiles kept by the Chrome DevTools and Playwright MCP servers, which hold the sites the agent signed in to.
 
 Every age-based group keeps what changed within the last N days, one by default.
 

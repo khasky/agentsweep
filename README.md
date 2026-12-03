@@ -1,10 +1,12 @@
 <div align="center">
 
+<img src="icons/128x128.png" width="104" alt="agentsweep">
+
 # agentsweep
 
 A terminal tool that finds and deletes what AI coding agents leave behind on disk.
 
-[![License](https://img.shields.io/github/license/khasky/agentsweep)](LICENSE) [![Version](https://img.shields.io/github/package-json/v/khasky/agentsweep?color=blue)](./package.json) [![GitHub issues](https://img.shields.io/github/issues/khasky/agentsweep)](https://github.com/khasky/agentsweep/issues) [![CI](https://github.com/khasky/agentsweep/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/khasky/agentsweep/actions/workflows/build.yml) ![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue.svg) [![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa.svg?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/khasky)
+[![License](https://img.shields.io/github/license/khasky/agentsweep)](LICENSE) [![Version](https://img.shields.io/github/package-json/v/khasky/agentsweep?color=blue)](./package.json) [![GitHub issues](https://img.shields.io/github/issues/khasky/agentsweep)](https://github.com/khasky/agentsweep/issues) [![Downloads](https://img.shields.io/github/downloads/khasky/agentsweep/total)](https://github.com/khasky/agentsweep/releases) [![CI](https://github.com/khasky/agentsweep/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/khasky/agentsweep/actions/workflows/build.yml) ![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue.svg) [![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa.svg?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/khasky) [![Emojery](https://api.emojery.app/badge/github/khasky/agentsweep.svg)](https://emojery.app/react?t=github/khasky/agentsweep)
 
 [What it cleans](#what-it-cleans) · [Install](#installation) · [Usage](#usage) · [Safety](#safety) · [Development](#development) · [Contributing](#contributing) · [Reporting a vulnerability](#reporting-a-vulnerability) · [Support](#support) · [License](#license)
 

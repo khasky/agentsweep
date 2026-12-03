@@ -1,6 +1,6 @@
 [package]
 name = "agentsweep"
-version = "0.1.0"
+version = "1.0.0"
 description = "A terminal tool that finds and deletes what AI coding agents leave behind on disk."
 authors = ["https://github.com/khasky"]
 license = "MIT"

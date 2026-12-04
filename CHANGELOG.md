@@ -2,6 +2,13 @@
 
 All notable changes are documented here. The format follows [Conventional Commits](https://www.conventionalcommits.org/) and the version scheme is [Semantic Versioning](https://semver.org/).
 
+## [1.2.0](https://github.com/khasky/agentsweep/compare/v1.1.0...v1.2.0) (2026-12-04)
+
+### Features
+
+* clean codex and loose claude files in the temp folder ([b2d55da](https://github.com/khasky/agentsweep/commit/b2d55da5b37e65b931de47ea1f6ff5634f4a480e))
+* clean playwright leftovers in the temp folder ([aebf830](https://github.com/khasky/agentsweep/commit/aebf83076cd29cd709a89a3ba653b6bd406d6752))
+
 ## [1.1.0](https://github.com/khasky/agentsweep/compare/v1.0.0...v1.1.0) (2026-12-03)
 
 ### Features

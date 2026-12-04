@@ -12,6 +12,11 @@ A desktop tool that finds and deletes what AI coding agents leave behind on disk
 
 <sub>Built with <b>Rust</b> · <b>GPUI</b> (<b>GPUI Kit</b>)</sub>
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark.png">
+  <img src="docs/screenshots/light.png" width="760" alt="agentsweep window listing groups of agent leftovers with their sizes">
+</picture>
+
 </div>
 
 ## What it cleans

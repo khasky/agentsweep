@@ -45,6 +45,7 @@ Groups marked **review** hold history or output someone may still want, so they 
 - Codex sessions in `~/.codex/sessions` and `~/.codex/archived_sessions`;
 - Codex generated images in `~/.codex/generated_images`;
 - Codex config backups (`config.toml.bak*`, `hooks.json.bak*`);
+- Codex files in the Windows temp folder (`codex_image.*`, `codex-config.toml.bak`);
 - rows of the Codex thread history database (`thread_history_*.sqlite`) that belong to sessions whose files are gone. The rows are dropped and the database is compacted;
 - Copilot CLI downloaded packages and opencode cached service binaries;
 - opencode and Kilo checkpoint snapshots in `~/.local/share/<agent>/snapshot`;

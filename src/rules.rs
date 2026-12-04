@@ -136,6 +136,7 @@ pub fn scan(c: &Ctx) -> Vec<Finding> {
         claude_desktop_vm,
         codex_old_releases,
         codex_tmp,
+        codex_system_temp,
         codex_sessions,
         codex_archived_sessions,
         codex_history,
@@ -420,17 +421,25 @@ fn claude_mem_orphan(c: &Ctx) -> Option<Finding> {
     )
 }
 
-/// Scratchpads, task output and edit diffs, one folder per session two levels down.
+/// Scratchpads, task output and edit diffs, one folder per session two levels down,
+/// plus loose files an agent wrote at the top.
 fn claude_temp(c: &Ctx) -> Option<Finding> {
-    let dirs: Vec<(PathBuf, &str)> = children(&c.home.join("AppData/Local/Temp/claude"))
-        .into_iter()
-        .map(|d| (d, ""))
-        .collect();
-    sweep(
-        c,
-        "Claude Code temp files (scratchpads, task output)",
+    let root = c.home.join("AppData/Local/Temp/claude");
+    let (mut paths, mut bytes) = old_children(c, &root, |n| root.join(n).is_dir());
+    for d in children(&root) {
+        let (p, b) = old_children(c, &d, |_| false);
+        paths.extend(p);
+        bytes += b;
+    }
+    remove(
+        format!(
+            "Claude Code temp files (scratchpads, task output) {}",
+            older_than(c)
+        ),
         Risk::Review,
-        &dirs,
+        paths,
+        bytes,
+        None,
     )
 }
 
@@ -570,6 +579,20 @@ fn codex_tmp(c: &Ctx) -> Option<Finding> {
         paths,
         bytes,
         None,
+    )
+}
+
+/// Image queue and config backup Codex leaves in the Windows temp folder.
+fn codex_system_temp(c: &Ctx) -> Option<Finding> {
+    let temp = c.home.join("AppData/Local/Temp");
+    sweep(
+        c,
+        "Codex files in the Windows temp folder",
+        Risk::Review,
+        &[
+            (temp.clone(), "codex_image."),
+            (temp, "codex-config.toml.bak"),
+        ],
     )
 }
 
@@ -1016,6 +1039,10 @@ mod tests {
         let old = [
             "AppData/Local/Temp/claude/proj/session-old/scratchpad/a.txt",
             "AppData/Local/Temp/claude/bash-edit-diff/old/objects/ab",
+            "AppData/Local/Temp/claude/regen.py",
+            "AppData/Local/Temp/codex-config.toml.bak",
+            "AppData/Local/Temp/codex_image.lock",
+            "AppData/Local/Temp/codex_image.queue/job",
             ".claude/session-env/old/env",
             ".local/bin/claude.exe.old.1.2",
             "AppData/Local/claude-cli-nodejs/Cache/p/mcp-logs-ide/old.jsonl",

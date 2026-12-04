@@ -77,6 +77,7 @@ Run `agentsweep`: a window opens, the scan starts, and every group it found is l
 - **Keep the last N days** with `−` and `+`; each change rescans.
 - **Clean selected** deletes the ticked groups after a confirmation.
 - **Light, dark or system theme** is chosen with the three icons in the header and remembered between runs.
+- **The GitHub icon** in the header opens this repository in the browser.
 
 ## Safety
 

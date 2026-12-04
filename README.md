@@ -49,7 +49,8 @@ Groups marked **review** hold history or output someone may still want, so they 
 - Copilot CLI downloaded packages and opencode cached service binaries;
 - opencode and Kilo checkpoint snapshots in `~/.local/share/<agent>/snapshot`;
 - Antigravity browser recordings in `~/.gemini/antigravity*/browser_recordings`;
-- browser profiles kept by the Chrome DevTools and Playwright MCP servers, which hold the sites the agent signed in to.
+- browser profiles kept by the Chrome DevTools and Playwright MCP servers, which hold the sites the agent signed in to;
+- Playwright run artifacts, throwaway browser profiles and its transform cache in the Windows temp folder.
 
 Every age-based group keeps what changed within the last N days, one by default.
 

@@ -149,6 +149,7 @@ pub fn scan(c: &Ctx) -> Vec<Finding> {
         checkpoint_snapshots,
         antigravity_recordings,
         mcp_browser_profiles,
+        playwright_temp,
         mcp_remote_old,
     ];
     let mut found: Vec<Finding> = rules.iter().filter_map(|r| r(c)).collect();
@@ -699,6 +700,21 @@ fn mcp_browser_profiles(c: &Ctx) -> Option<Finding> {
     )
 }
 
+/// Playwright leaves run artifacts and throwaway browser profiles in the temp folder.
+fn playwright_temp(c: &Ctx) -> Option<Finding> {
+    let temp = c.home.join("AppData/Local/Temp");
+    sweep(
+        c,
+        "Playwright temp artifacts and browser profiles",
+        Risk::Review,
+        &[
+            (temp.clone(), "playwright-artifacts-"),
+            (temp.clone(), "playwright_chromiumdev_profile-"),
+            (temp, "playwright-transform-cache"),
+        ],
+    )
+}
+
 /// mcp-remote keeps tokens in `mcp-remote-v<N>`; a folder named after a release is a leftover.
 fn mcp_remote_old(c: &Ctx) -> Option<Finding> {
     let mut paths = Vec::new();
@@ -1020,6 +1036,9 @@ mod tests {
             ".gemini/antigravity/browser_recordings/r1/0.jpg",
             ".cache/chrome-devtools-mcp/chrome-profile/Cookies",
             "AppData/Local/ms-playwright/mcp-chrome-ab/Cookies",
+            "AppData/Local/Temp/playwright-artifacts-3nE3iR/trace.zip",
+            "AppData/Local/Temp/playwright_chromiumdev_profile-aB1cD2/Cookies",
+            "AppData/Local/Temp/playwright-transform-cache/x.js",
             ".mcp-auth/mcp-remote-0.1.37/tokens.json",
             ".kilocode/.gitignore",
         ];
@@ -1038,6 +1057,8 @@ mod tests {
             ".gemini/antigravity/conversations/c1",
             ".cache/chrome-devtools-mcp/latest.json",
             "AppData/Local/ms-playwright/chromium-1/chrome",
+            "AppData/Local/Temp/playwright-artifacts-new/trace.zip",
+            "AppData/Local/Temp/other-app/data",
             ".mcp-auth/mcp-remote-v1/tokens.json",
             ".cursor/.gitignore",
             ".cursor/mcp.json",
@@ -1047,7 +1068,7 @@ mod tests {
         }
         // Live data is old too, except where only its age protects it.
         for p in live {
-            let fresh = p.contains("session-new") || p.contains("/new/");
+            let fresh = p.contains("session-new") || p.contains("new/");
             write(&h.join(p), 10, if fresh { 0 } else { 10 });
         }
         write(&h.join(".codex/.tmp/marketplaces/live/fresh"), 10, 0);
